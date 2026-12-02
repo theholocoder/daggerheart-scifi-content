@@ -1,0 +1,182 @@
+# One-click release of the FoundryVTT module.
+#
+# Run it from the Actions tab ("Release" -> "Run workflow") on `main`. It:
+#   1. bumps "version" in src/module.json (patch / minor / major, or an explicit version),
+#   2. builds the module and packs the compendia with that version,
+#   3. commits "chore: v<version>" to main and tags it v<version>,
+#   4. publishes a GitHub release with generated notes, module.json and module.zip attached.
+#
+# "Dry run" does steps 1-2 only and attaches the build to the workflow run instead.
+# A dry run may be started from any branch; a real release only from main.
+#
+# src/module.json is the only source of the version: the built dist/module.json (the manifest
+# Foundry reads to detect updates) is generated from it. Nothing is pushed if the build fails.
+#
+# Foundry's update check reads the manifest at `latest_manifest_url`, i.e. the module.json
+# attached to the latest release.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (ignored when an explicit version is given)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      version:
+        description: "Explicit version, e.g. 15.0.0 or 15.0.0-alpha.1 (optional)"
+        type: string
+        required: false
+      prerelease:
+        description: "Mark the GitHub release as a pre-release"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Dry run: build and attach module.zip to the run, but don't commit, tag or release"
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Refuse to release from a branch other than main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Run this workflow on main (it was run on ${{ github.ref_name }})."
+          exit 1
+
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Bump Version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          EXPLICIT: ${{ inputs.version }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
+
+          const path = "src/module.json";
+          const text = readFileSync(path, "utf8");
+          const current = JSON.parse(text).version;
+          const semver = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/;
+
+          let next;
+          const explicit = (process.env.EXPLICIT ?? "").trim().replace(/^v/, "");
+          if (explicit) {
+            if (!semver.test(explicit)) throw new Error(`"${explicit}" is not a valid version`);
+            next = explicit;
+          } else {
+            const m = current.match(semver);
+            if (!m) throw new Error(`Current version "${current}" is not a valid version`);
+            let [major, minor, patch] = m.slice(1, 4).map(Number);
+            const pre = Boolean(m[4]);
+            switch (process.env.BUMP) {
+              case "major": major += 1; minor = 0; patch = 0; break;
+              case "minor": minor += 1; patch = 0; break;
+              // A pre-release (14.1.0-alpha.2) "patch"-bumps to its final version (14.1.0).
+              default: if (!pre) patch += 1;
+            }
+            next = `${major}.${minor}.${patch}`;
+          }
+          if (next === current) throw new Error(`Version is already ${current}`);
+
+          // Rewrite only the version line so the file's formatting is untouched.
+          const updated = text.replace(/("version"\s*:\s*")[^"]*(")/, `$1${next}$2`);
+          writeFileSync(path, updated);
+          console.log(`${current} -> ${next}`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${next}\ntag=v${next}\n`);
+          EOF
+
+      - name: Refuse to reuse an existing tag
+        run: |
+          if git rev-parse -q --verify "refs/tags/${{ steps.version.outputs.tag }}" >/dev/null; then
+            echo "::error::Tag ${{ steps.version.outputs.tag }} already exists."
+            exit 1
+          fi
+
+      # The vite-plugin-foundryvtt plugin writes dist/module.json with these URLs substituted.
+      - name: Build
+        run: pnpm build
+        env:
+          PROJECT_URL: "https://github.com/${{ github.repository }}"
+          MANIFEST_URL: "https://github.com/${{ github.repository }}/releases/latest/download/module.json"
+          ARCHIVE_URL: "https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/module.zip"
+
+      - name: Pack Compendia
+        run: pnpm packs:pack
+
+      - name: Materialize Static Assets
+        run: pnpm dist:materialize
+
+      - name: Create Module Archive
+        run: (cd dist && zip --recurse-paths ../module.zip .)
+
+      - name: Dry Run - Upload Build
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-${{ steps.version.outputs.tag }}
+          path: |
+            dist/module.json
+            module.zip
+
+      - name: Summary
+        run: |
+          {
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              echo "### Dry run: ${{ steps.version.outputs.tag }} (nothing committed, tagged or released)"
+              echo "The built module.json and module.zip are attached to this run as an artifact."
+            else
+              echo "### Releasing ${{ steps.version.outputs.tag }}"
+            fi
+            echo '```diff'
+            git diff src/module.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit and Tag
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/module.json
+          git commit -m "chore: ${{ steps.version.outputs.tag }}"
+          git tag "${{ steps.version.outputs.tag }}"
+          git push origin HEAD:main "${{ steps.version.outputs.tag }}"
+
+      - name: Publish Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --verify-tag \
+            --title "${{ steps.version.outputs.tag }}" \
+            --generate-notes \
+            ${{ inputs.prerelease && '--prerelease' || '--latest' }} \
+            dist/module.json module.zip
