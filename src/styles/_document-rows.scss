@@ -1,0 +1,329 @@
+/*
+ * Document rows - this module's own copy of the item-row styling.
+ *
+ * The row markup in `templates/partials/inventory-item.hbs`, `inventory-fieldset-items.hbs` and
+ * `equipped-weapon.hbs` mirrors daggerheart's `inventory-item-V2.hbs`, and used to rely on
+ * `daggerheart.css` styling those classes for free. That broke when the system renamed
+ * `.img-portait` (sic) to `.img-portrait` (daggerheart 2.13.x): every row lost its 40px portrait sizing
+ * and the images rendered at full size. So these rules are now owned here, copied by value from
+ * daggerheart 2.13.4's `daggerheart.css` (`.inventory-item`, `.items-list`, `.item-tags`,
+ * `.item-button`, `.inventory-item-compact`).
+ *
+ * Scope: `.application.daggerheart-scifi-content.daggerheart.dh-style` - one class more than the
+ * system's own `.application.daggerheart.dh-style` selectors, so for any property both set, ours
+ * wins regardless of stylesheet load order. The class names are kept identical to the system's
+ * on purpose: while the system still styles them the same way, nothing changes; when it renames
+ * or restyles them, this file keeps the rows intact.
+ */
+.application.daggerheart-scifi-content.daggerheart.dh-style {
+  .items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    .tag {
+      align-items: center;
+      background: light-dark(var(--dark-15, #22222215), var(--beige-15, #efe6d815));
+      border-radius: 3px;
+      border: 1px solid light-dark(var(--dark, #222222), var(--beige, #efe6d8));
+      // Plain white rather than the system's beige token: reinstated twice on user report (the
+      // token resolved to the gold emphatic color in this sheet).
+      color: #fff;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      font-size: var(--font-size-12, 0.75rem);
+      justify-content: start;
+      padding: 3px 5px;
+    }
+  }
+
+  .item-button {
+    display: flex;
+    border: 1px solid var(--dh-button-color-border);
+    border-radius: 4px;
+
+    button {
+      color: var(--dh-button-color-text);
+      white-space: nowrap;
+      border: none;
+
+      &:hover {
+        color: var(--color-text-emphatic);
+      }
+    }
+  }
+
+  // Portrait: 40px square, item image cross-fading to the duality dice on hover when usable.
+  // Shared by the full row header and the compact (equipped weapon) row.
+  %row-portrait {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    position: relative;
+
+    &:has(.roll-img) {
+      cursor: pointer;
+    }
+
+    .item-img,
+    .roll-img {
+      position: absolute;
+      inset: 0;
+      transition: opacity 300ms ease-in;
+      height: 40px;
+      width: 40px;
+      object-fit: cover;
+      border-radius: 3px;
+      border: none;
+    }
+
+    // An Action without an `img` renders its `typeIcon` (an <i>) in the image's place.
+    i.item-img {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .roll-img {
+      object-fit: contain;
+      opacity: 0;
+      padding: 2px;
+    }
+  }
+
+  %row-controls {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+
+    a {
+      width: 20px;
+      text-align: center;
+    }
+
+    .inactive,
+    .unequipped {
+      opacity: 0.5;
+    }
+  }
+
+  .inventory-item {
+    width: 100%;
+    list-style-type: none;
+
+    .img-portrait:has(.roll-img):hover {
+      .roll-img {
+        opacity: 1;
+      }
+
+      .item-img {
+        opacity: 0;
+      }
+    }
+
+    .item-main {
+      border-radius: 5px;
+      padding: 2px;
+      margin: -2px;
+    }
+
+    &:hover {
+      .item-main {
+        background: light-dark(var(--dark-blue-40, #18162e40), var(--golden-40, #f3c26740));
+      }
+
+      .inventory-item-header .item-label .item-name .expanded-icon {
+        margin-left: 10px;
+        display: inline-block;
+      }
+
+      &:has(.inventory-item-content.extended) .inventory-item-header .item-label .item-name .expanded-icon {
+        display: none;
+      }
+    }
+
+    .inventory-item-header {
+      align-items: center;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+
+      .img-portrait {
+        @extend %row-portrait;
+      }
+
+      .item-label {
+        flex: 1;
+        min-width: 0;
+        align-self: stretch;
+        align-content: center;
+
+        .item-name {
+          font-size: var(--font-size-14, 0.875rem);
+
+          .expanded-icon {
+            display: none;
+          }
+        }
+      }
+
+      .item-resource {
+        flex: 0 0 60px;
+        display: flex;
+        align-items: center;
+        justify-content: end;
+        gap: 4px;
+
+        input {
+          flex: 1;
+          text-align: center;
+        }
+      }
+
+      .controls {
+        @extend %row-controls;
+      }
+    }
+
+    .inventory-item-content {
+      > *:not(:last-child) {
+        margin-bottom: 5px;
+      }
+
+      &.extensible {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition:
+          grid-template-rows 0.3s ease-in-out,
+          padding-top 0.3s ease-in-out;
+
+        &.extended {
+          grid-template-rows: 1fr;
+          padding-top: 4px;
+        }
+
+        .inventory-description {
+          overflow: hidden;
+          --paragraph-spacing: 0.5em;
+
+          p {
+            margin: var(--paragraph-spacing) 0;
+
+            &:first-child {
+              margin-top: 0;
+            }
+
+            &:last-child {
+              margin-bottom: 0;
+            }
+          }
+
+          ul,
+          ol {
+            margin: var(--paragraph-spacing) 0;
+            padding: 0 0 0 1.25rem;
+
+            li {
+              margin-bottom: var(--paragraph-spacing);
+
+              p {
+                margin: 0;
+              }
+            }
+          }
+
+          ul {
+            list-style: disc;
+          }
+
+          h3 {
+            font-size: var(--font-size-20, 1.25rem);
+            font-weight: 600;
+          }
+
+          h4 {
+            font-size: var(--font-size-16, 1rem);
+            font-weight: 600;
+          }
+
+          .item-description-inner-container > p:first-of-type {
+            display: inline;
+          }
+        }
+      }
+    }
+
+    .item-buttons {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    // Compact row: the sidebar's equipped-weapon list (`equipped-weapon.hbs`).
+    &.inventory-item-compact {
+      display: grid;
+      grid-template:
+        "img name controls" auto
+        "img labels labels" 1fr / 40px 1fr min-content;
+      column-gap: 8px;
+
+      > .img-portrait {
+        @extend %row-portrait;
+        grid-area: img;
+      }
+
+      > .item-name {
+        grid-area: name;
+        align-self: end;
+        line-height: 1;
+        padding-bottom: 1px;
+      }
+
+      > .controls {
+        @extend %row-controls;
+        grid-area: controls;
+        align-self: start;
+        padding-top: 0.3125rem;
+        margin-bottom: -1px;
+
+        a {
+          width: 18px;
+        }
+      }
+
+      > .item-labels {
+        align-self: start;
+        color: light-dark(var(--dark-80, #22222280), var(--beige-80, #efe6d880));
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        font-size: var(--font-size-12, 0.75rem);
+        gap: 4px;
+        grid-area: labels;
+      }
+    }
+  }
+
+  // Light theme: the white duality dice would vanish on a light background.
+  &.theme-light,
+  .theme-light & {
+    .inventory-item .img-portrait .roll-img {
+      filter: invert(1);
+    }
+  }
+}
