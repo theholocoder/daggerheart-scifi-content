@@ -1110,7 +1110,7 @@ export default class SpaceshipActorSheet extends BaseSheet {
    * element, which is not what this sheet's rows carry (`data-item-uuid` on the row, resolved via
    * `resolveUuidSync` - the same gap `#getRowDocument` exists to close for click handlers, since a
    * row can hold a top-level ActiveEffect (#9) as well as an Item). `event.currentTarget` is
-   * whichever `.img-portait`/`.item-label` element core's own default `dragSelector` (`.draggable`,
+   * whichever `.img-portrait`/`.item-label` element core's own default `dragSelector` (`.draggable`,
    * unchanged - see `partials/inventory-item.hbs`) actually matched, so `#getRowDocument` walks up
    * from it to the row's `[data-item-uuid]` rather than reading its own dataset.
    *

@@ -13,10 +13,9 @@
 
     Markup/classes are still copied by value from the system's own
     templates/sheets/global/partials/inventory-item-V2.hbs (inventory-item/item-main/
-    inventory-item-header/img-portait/item-label/item-name/item-tags/item-resource/controls) -
-    `daggerheart.css` themes all of these unscoped under `.application.daggerheart.dh-style` (no
-    `.character`/sheet-type prefix), so they render identically here for free, same reasoning as
-    docs/adr/0002's CSS-by-value addendum. `.controls` matches the character sheet's own *default*
+    inventory-item-header/img-portrait/item-label/item-name/item-tags/item-resource/controls) -
+    the rules styling them are this module's own copy in `src/styles/_document-rows.scss` (relying
+    on `daggerheart.css` broke when the system renamed `img-portait` to `img-portrait`). `.controls` matches the character sheet's own *default*
     set exactly - equip toggle, "Send to Chat" (`toChat`), then a kebab context menu
     (`triggerContextMenu`, bound in `#bindItemContextMenu` using core's own `ContextMenu` class)
     with Edit/Delete - not standalone edit/delete icons, which is what daggerheart's inventory list
@@ -82,12 +81,12 @@
                   portrait behavior exactly), otherwise open its sheet. The hover-reveal dice icon
                   (`.roll-img`) is daggerheart's own unscoped CSS. --}}
             {{#if usable}}
-                <div class="img-portait" draggable="true" data-action="{{#if pressAction}}{{pressAction}}{{else}}useItem{{/if}}" data-item-uuid="{{item.uuid}}" data-tooltip="{{localize 'DHSCIFI.Rows.UseItem'}}">
+                <div class="img-portrait" draggable="true" data-action="{{#if pressAction}}{{pressAction}}{{else}}useItem{{/if}}" data-item-uuid="{{item.uuid}}" data-tooltip="{{localize 'DHSCIFI.Rows.UseItem'}}">
                     <img src="{{item.img}}" class="item-img" alt="{{item.name}}" />
                     <img class="roll-img duality" src="systems/daggerheart/assets/icons/dice/duality/DualityBW.svg" alt="2d12" />
                 </div>
             {{else}}
-                <div class="img-portait" draggable="true" data-action="editItem" data-tooltip="{{#if isEffect}}{{localize 'DHSCIFI.Rows.EditEffect'}}{{else}}{{#if isAction}}{{localize 'DHSCIFI.Rows.EditAction'}}{{else}}{{localize 'DHSCIFI.Rows.EditItem'}}{{/if}}{{/if}}">
+                <div class="img-portrait" draggable="true" data-action="editItem" data-tooltip="{{#if isEffect}}{{localize 'DHSCIFI.Rows.EditEffect'}}{{else}}{{#if isAction}}{{localize 'DHSCIFI.Rows.EditAction'}}{{else}}{{localize 'DHSCIFI.Rows.EditItem'}}{{/if}}{{/if}}">
                     {{#if item.img}}
                         <img src="{{item.img}}" class="item-img" alt="{{item.name}}" />
                     {{else}}

@@ -6,9 +6,8 @@
     through its own `inventory-item-compact.hbs`.
 
     Markup/classes are copied by value from that partial - `inventory-item`/
-    `inventory-item-compact`/`img-portait`/`item-name`/`item-labels`/`label` are all styled
-    unscoped under `.application.daggerheart.dh-style` (`daggerheart.css`), so they render
-    identically here for free, same reasoning as `inventory-item.hbs`'s own header comment.
+    `inventory-item-compact`/`img-portrait`/`item-name`/`item-labels`/`label` are styled by
+    this module's own `src/styles/_document-rows.scss`, same as `inventory-item.hbs`.
 
     Read-only by design (no equip toggle, no context menu): this list mirrors the Inventory tab's
     equip state rather than managing it, the same one-way relationship Shield and the damage
@@ -26,12 +25,12 @@
 --}}
 <li class="inventory-item inventory-item-compact" data-item-uuid="{{weapon.uuid}}">
     {{#if weapon.usable}}
-        <div class="img-portait" data-action="useItem" data-item-uuid="{{weapon.uuid}}" data-tooltip="{{localize 'DHSCIFI.Rows.UseItem'}}">
+        <div class="img-portrait" data-action="useItem" data-item-uuid="{{weapon.uuid}}" data-tooltip="{{localize 'DHSCIFI.Rows.UseItem'}}">
             <img src="{{weapon.img}}" class="item-img" alt="{{weapon.name}}" />
             <img class="roll-img duality" src="systems/daggerheart/assets/icons/dice/duality/DualityBW.svg" alt="2d12" />
         </div>
     {{else}}
-        <div class="img-portait" data-action="editItem" data-tooltip="{{localize 'DHSCIFI.Rows.EditItem'}}">
+        <div class="img-portrait" data-action="editItem" data-tooltip="{{localize 'DHSCIFI.Rows.EditItem'}}">
             <img src="{{weapon.img}}" class="item-img" alt="{{weapon.name}}" />
         </div>
     {{/if}}
